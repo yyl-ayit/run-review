@@ -34,4 +34,13 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 当两份日志重合太少时，指标变化可能无法代表整次训练。加 `--min-shared-steps 3` 可要求至少有三个重合步数；不足时仍输出报告，并返回 1。
 
+从 CSV 导出的训练日志可用 Python 标准库示例转换。CSV 需有 `step` 列，其余列为数值指标，空单元格会保留为缺失值。转换器要求输出路径尚不存在。
+
+```sh
+python examples/csv_to_jsonl.py examples/training.csv converted.jsonl
+moon run cmd/main -- examples/baseline.jsonl converted.jsonl
+```
+
+CSV 示例不包含实验配置，示例比较预期只有配置差异，默认模式返回 0。
+
 当前使用合成数据演示。源码采用 Apache-2.0 许可证。

@@ -37,3 +37,17 @@ test "duplicate and fractional step is rejected" {
     assert_true(result is None)
   }
 }
+
+///|
+test "accepts a UTF-8 BOM and CRLF from Windows exports" {
+  let data = "\u{FEFF}{\"config\":{\"seed\":1}}\r\n{\"step\":0,\"metrics\":{\"loss\":1}}\r\n"
+  guard! compare(data, data) is { "regressions": Array(items), .. }
+  assert_true(items.is_empty())
+}
+
+///|
+test "rejects a mixed config and metric record" {
+  let data = "{\"config\":{},\"step\":0,\"metrics\":{\"loss\":1}}\n{\"step\":1,\"metrics\":{\"loss\":1}}"
+  let result = Some(compare(data, data)) catch { _ => None }
+  assert_true(result is None)
+}

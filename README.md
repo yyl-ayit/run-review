@@ -15,7 +15,7 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 ## 日志格式
 
-每行一个 JSON 对象。可选的配置行包含 `config` 对象。指标行包含唯一的非负整数 `step` 和 `metrics` 对象。
+每行一个 JSON 对象。可选的配置行包含 `config` 对象。指标行包含唯一的非负整数 `step` 和 `metrics` 对象。使用 UTF-8 编码，支持 Windows 导出的 BOM 和 CRLF 换行。
 
 ```jsonl
 {"config":{"seed":7,"batch_size":32}}

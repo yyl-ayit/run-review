@@ -14,7 +14,8 @@ fn parse_run(text : String, label : String) -> Run raise {
   let mut config = None
   let steps = Map([])
   let mut line_number = 0
-  for line in text.split("\n") {
+  let contents = text[:].strip_prefix("\u{FEFF}").unwrap_or(text[:])
+  for line in contents.split("\n") {
     line_number += 1
     let clean = line.trim()
     if clean.is_empty() {
@@ -25,6 +26,10 @@ fn parse_run(text : String, label : String) -> Run raise {
       error => raise InvalidLog("\{location}: \{error}")
     }
     match value {
+      { "config": Object(_), "step": _, .. } =>
+        raise InvalidLog(
+          "\{location}: config and metric steps must use separate lines",
+        )
       { "config": Object(settings), .. } =>
         if config is None {
           config = Some(settings)

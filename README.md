@@ -8,6 +8,7 @@
 
 ```sh
 moon test --target js
+node examples/check_cli.mjs
 moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 ```
 

@@ -44,3 +44,6 @@ jobs:
       - name: moon test --release
         run: |
           moon test --target js --release
+
+      - name: Exercise the CLI using the packaged examples
+        run: node examples/check_cli.mjs

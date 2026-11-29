@@ -26,4 +26,6 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 可在两个日志路径之后加 `--tolerance 0.05`，为本次比较调整绝对阈值。阈值须为有限非负数，只有向不利方向变化超过阈值的指标才记为退化。
 
+在 CI 中需要同时检查数据完整性和实验配置时，加上 `--strict`。此模式下，发现缺失的训练步或指标，或者发现配置差异时也返回 1。阈值选项可以一起使用。
+
 当前使用合成数据演示。源码采用 Apache-2.0 许可证。

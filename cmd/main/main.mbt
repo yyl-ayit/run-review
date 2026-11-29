@@ -25,7 +25,7 @@ fn read_utf8(path : String) -> String {
 }
 
 ///|
-let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER]"
+let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict]"
 
 ///|
 fn parse_tolerance(raw : String) -> Double? {
@@ -40,29 +40,39 @@ fn parse_tolerance(raw : String) -> Double? {
 ///|
 fn main {
   let args = @env.args()
-  let tolerance = match args[:] {
-    [_, _, "--help"] => {
-      println(usage)
-      @env.exit(0)
-    }
-    [_, _, _, _] => 0.01
-    [_, _, _, _, "--tolerance", value] =>
-      match parse_tolerance(value) {
-        Some(tolerance) => tolerance
-        None => {
+  if args[:] is [_, _, "--help"] {
+    println(usage)
+    @env.exit(0)
+  }
+  if args.length() < 4 {
+    stderr(usage)
+    @env.exit(2)
+  }
+  let mut tolerance = None
+  let mut strict = false
+  let mut index = 4
+  while index < args.length() {
+    match args[index] {
+      "--strict" if !strict => strict = true
+      "--tolerance" if tolerance is None && index + 1 < args.length() => {
+        index += 1
+        tolerance = parse_tolerance(args[index])
+        if tolerance is None {
           stderr("--tolerance must be a finite nonnegative number")
           @env.exit(2)
         }
       }
-    _ => {
-      stderr(usage)
-      @env.exit(2)
+      _ => {
+        stderr(usage)
+        @env.exit(2)
+      }
     }
+    index += 1
   }
   let report = @review.compare(
     read_utf8(args[2]),
     read_utf8(args[3]),
-    tolerance~,
+    tolerance=tolerance.unwrap_or(0.01),
   ) catch {
     error => {
       stderr("\{error}")
@@ -72,6 +82,10 @@ fn main {
   println(report.stringify(indent=2))
   match report {
     { "regressions": Array(items), .. } if !items.is_empty() => @env.exit(1)
+    { "missing": Array(missing), "config_drift": Array(drift), .. } =>
+      if strict && (!missing.is_empty() || !drift.is_empty()) {
+        @env.exit(1)
+      }
     _ => ()
   }
 }

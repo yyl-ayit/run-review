@@ -1,10 +1,28 @@
 ///|
-extern "js" fn read_utf8(path : String) -> String =
-  #|(path) => require("node:fs").readFileSync(path, "utf8")
+extern "js" fn read_utf8_result(path : String) -> String =
+  #|(path) => {
+  #|  try {
+  #|    return "y" + require("node:fs").readFileSync(path, "utf8");
+  #|  } catch (error) {
+  #|    return "n" + (error.code || "READ_ERROR");
+  #|  }
+  #|}
 
 ///|
 extern "js" fn stderr(message : String) -> Unit =
   #|(message) => console.error(message)
+
+///|
+fn read_utf8(path : String) -> String {
+  let result = read_utf8_result(path)
+  let payload = result[1:].to_owned()
+  if result.has_prefix("y") {
+    payload
+  } else {
+    stderr("Cannot read \{path} (\{payload})")
+    @env.exit(2)
+  }
+}
 
 ///|
 let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER]"

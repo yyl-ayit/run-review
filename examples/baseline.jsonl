@@ -1,0 +1,4 @@
+{"config":{"seed":7,"batch_size":32}}
+{"step":100,"metrics":{"accuracy":0.84,"loss":0.56}}
+{"step":200,"metrics":{"accuracy":0.90,"loss":0.32}}
+{"step":300,"metrics":{"accuracy":0.92,"loss":0.27}}

@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/env",
+  "runreview/run-review" @review,
+}
+
+pkgtype(kind: "executable")

@@ -25,7 +25,7 @@ fn read_utf8(path : String) -> String {
 }
 
 ///|
-let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict] [--rules RULES.json] [--format json|markdown]"
+let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict] [--rules RULES.json] [--format json|markdown] [--min-shared-steps N]"
 
 ///|
 fn parse_tolerance(raw : String) -> Double? {
@@ -52,6 +52,7 @@ fn main {
   let mut strict = false
   let mut rules_file = None
   let mut format = None
+  let mut min_shared = None
   let mut index = 4
   while index < args.length() {
     match args[index] {
@@ -69,6 +70,15 @@ fn main {
             @env.exit(2)
           }
         }
+      }
+      "--min-shared-steps" if min_shared is None && index + 1 < args.length() => {
+        index += 1
+        let count = @string.parse_int(args[index]) catch { _ => -1 }
+        if count < 0 {
+          stderr("--min-shared-steps must be a nonnegative integer")
+          @env.exit(2)
+        }
+        min_shared = Some(count)
       }
       "--tolerance" if tolerance is None && index + 1 < args.length() => {
         index += 1
@@ -116,5 +126,10 @@ fn main {
         @env.exit(1)
       }
     _ => ()
+  }
+  if report is { "shared_steps": Number(count, ..), .. } &&
+    count < min_shared.unwrap_or(0).to_double() {
+    stderr("Too few shared training steps: \{count}")
+    @env.exit(1)
   }
 }

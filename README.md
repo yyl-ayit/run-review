@@ -32,4 +32,6 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 默认输出 JSON。加 `--format markdown` 可生成带表格的报告，便于复制到实验记录。输出格式不影响退出码。
 
+当两份日志重合太少时，指标变化可能无法代表整次训练。加 `--min-shared-steps 3` 可要求至少有三个重合步数；不足时仍输出报告，并返回 1。
+
 当前使用合成数据演示。源码采用 Apache-2.0 许可证。

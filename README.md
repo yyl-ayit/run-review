@@ -30,4 +30,6 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 用 `--rules examples/metric-rules.json` 设置具体指标的阈值。每项需要 `direction`（`higher` 或 `lower`）和非负 `tolerance`。文件中的同名规则优先于默认规则。
 
+默认输出 JSON。加 `--format markdown` 可生成带表格的报告，便于复制到实验记录。输出格式不影响退出码。
+
 当前使用合成数据演示。源码采用 Apache-2.0 许可证。

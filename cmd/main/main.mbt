@@ -25,7 +25,7 @@ fn read_utf8(path : String) -> String {
 }
 
 ///|
-let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict] [--rules RULES.json]"
+let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict] [--rules RULES.json] [--format json|markdown]"
 
 ///|
 fn parse_tolerance(raw : String) -> Double? {
@@ -51,6 +51,7 @@ fn main {
   let mut tolerance = None
   let mut strict = false
   let mut rules_file = None
+  let mut format = None
   let mut index = 4
   while index < args.length() {
     match args[index] {
@@ -58,6 +59,16 @@ fn main {
       "--rules" if rules_file is None && index + 1 < args.length() => {
         index += 1
         rules_file = Some(args[index])
+      }
+      "--format" if format is None && index + 1 < args.length() => {
+        index += 1
+        match args[index] {
+          "json" | "markdown" => format = Some(args[index])
+          _ => {
+            stderr("--format must be json or markdown")
+            @env.exit(2)
+          }
+        }
       }
       "--tolerance" if tolerance is None && index + 1 < args.length() => {
         index += 1
@@ -91,7 +102,13 @@ fn main {
       @env.exit(2)
     }
   }
-  println(report.stringify(indent=2))
+  println(
+    if format is Some("markdown") {
+      markdown_report(report)
+    } else {
+      report.stringify(indent=2)
+    },
+  )
   match report {
     { "regressions": Array(items), .. } if !items.is_empty() => @env.exit(1)
     { "missing": Array(missing), "config_drift": Array(drift), .. } =>

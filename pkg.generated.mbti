@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub fn compare(String, String, tolerance? : Double) -> @json.Json raise
+pub fn compare(String, String, tolerance? : Double, rules? : @json.Json) -> @json.Json raise
 
 // Errors
 

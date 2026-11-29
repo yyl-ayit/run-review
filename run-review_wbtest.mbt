@@ -51,3 +51,25 @@ test "rejects a mixed config and metric record" {
   let result = Some(compare(data, data)) catch { _ => None }
   assert_true(result is None)
 }
+
+///|
+test "custom rules override default thresholds and directions" {
+  let old = "{\"step\":0,\"metrics\":{\"accuracy\":0.8,\"latency\":2}}"
+  let new = "{\"step\":0,\"metrics\":{\"accuracy\":0.7,\"latency\":3}}"
+  let rules = @json.parse(
+    "{\"accuracy\":{\"direction\":\"higher\",\"tolerance\":0.2},\"latency\":{\"direction\":\"lower\",\"tolerance\":0.1}}",
+  )
+  guard! compare(old, new, rules~) is { "regressions": Array(items), .. }
+  assert_eq(items.length(), 1)
+  assert_true(items[0] is { "metric": String("latency"), .. })
+}
+
+///|
+test "invalid metric rules are not silently ignored" {
+  let data = "{\"step\":0,\"metrics\":{\"loss\":1}}"
+  let rules = @json.parse(
+    "{\"loss\":{\"direction\":\"unknown\",\"tolerance\":0.1}}",
+  )
+  let result = Some(compare(data, data, rules~)) catch { _ => None }
+  assert_true(result is None)
+}

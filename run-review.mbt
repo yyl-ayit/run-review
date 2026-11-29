@@ -85,16 +85,60 @@ fn[K : Compare + Hash, X, Y] sorted_union(
 }
 
 ///|
-/// Compare absolute changes. Accuracy is higher-is-better and loss lower-is-better.
-/// Unrecognized metric names are compared for presence only.
+priv struct Rule {
+  higher_is_better : Bool
+  tolerance : Double
+}
+
+///|
+fn metric_rules(
+  overrides : Json,
+  tolerance : Double,
+) -> Map[String, Rule] raise {
+  let rules : Map[String, Rule] = {
+    "accuracy": { higher_is_better: true, tolerance, },
+    "loss": { higher_is_better: false, tolerance, },
+  }
+  let entries = match overrides {
+    Null => return rules
+    Object(entries) => entries
+    _ => raise InvalidLog("rules must be a JSON object")
+  }
+  for name, entry in entries {
+    let (direction, limit) = match entry {
+      { "direction": String(direction), "tolerance": Number(limit, ..), .. } =>
+        (direction, limit)
+      _ =>
+        raise InvalidLog("rule \{name} needs direction and numeric tolerance")
+    }
+    if name == "" || !limit.is_finite() || limit < 0 {
+      raise InvalidLog(
+        "rule names must be nonempty and tolerances finite and nonnegative",
+      )
+    }
+    let higher_is_better = match direction {
+      "higher" => true
+      "lower" => false
+      _ => raise InvalidLog("rule \{name} direction must be higher or lower")
+    }
+    rules[name] = { higher_is_better, tolerance: limit, }
+  }
+  rules
+}
+
+///|
+/// Compare absolute changes using the defaults or metric-specific overrides.
+/// Metrics with no rule are compared for presence only.
 pub fn compare(
   baseline : String,
   candidate : String,
   tolerance~ : Double = 0.01,
+  rules~ : Json = Json::null(),
 ) -> Json raise {
   if !tolerance.is_finite() || tolerance < 0.0 {
     raise InvalidLog("tolerance must be finite and nonnegative")
   }
+  let policies = metric_rules(rules, tolerance)
   let old = parse_run(baseline, "baseline")
   let new = parse_run(candidate, "candidate")
   let config_drift = []
@@ -122,20 +166,25 @@ pub fn compare(
         shared_steps += 1
         for metric in sorted_union(before, after) {
           match (before.get(metric), after.get(metric)) {
-            (Some(old_value), Some(new_value)) => {
-              let decrease = old_value - new_value
-              if (metric == "accuracy" && decrease > tolerance) ||
-                (metric == "loss" && -decrease > tolerance) {
-                regressions.push(
-                  Json::object({
-                    "step": @json.to_json(step),
-                    "metric": Json::string(metric),
-                    "baseline": Json::number(old_value),
-                    "candidate": Json::number(new_value),
-                  }),
-                )
+            (Some(old_value), Some(new_value)) =>
+              if policies.get(metric) is Some(rule) {
+                let decrease = old_value - new_value
+                let deterioration = if rule.higher_is_better {
+                  decrease
+                } else {
+                  -decrease
+                }
+                if deterioration > rule.tolerance {
+                  regressions.push(
+                    Json::object({
+                      "step": @json.to_json(step),
+                      "metric": Json::string(metric),
+                      "baseline": Json::number(old_value),
+                      "candidate": Json::number(new_value),
+                    }),
+                  )
+                }
               }
-            }
             (left, _) =>
               missing.push(
                 Json::object({

@@ -25,7 +25,7 @@ fn read_utf8(path : String) -> String {
 }
 
 ///|
-let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict]"
+let usage = "Usage: moon run cmd/main -- BASELINE.jsonl CANDIDATE.jsonl [--tolerance NUMBER] [--strict] [--rules RULES.json]"
 
 ///|
 fn parse_tolerance(raw : String) -> Double? {
@@ -50,10 +50,15 @@ fn main {
   }
   let mut tolerance = None
   let mut strict = false
+  let mut rules_file = None
   let mut index = 4
   while index < args.length() {
     match args[index] {
       "--strict" if !strict => strict = true
+      "--rules" if rules_file is None && index + 1 < args.length() => {
+        index += 1
+        rules_file = Some(args[index])
+      }
       "--tolerance" if tolerance is None && index + 1 < args.length() => {
         index += 1
         tolerance = parse_tolerance(args[index])
@@ -69,11 +74,18 @@ fn main {
     }
     index += 1
   }
-  let report = @review.compare(
-    read_utf8(args[2]),
-    read_utf8(args[3]),
-    tolerance=tolerance.unwrap_or(0.01),
-  ) catch {
+  let report = try {
+    let rules = match rules_file {
+      Some(path) => @json.parse(read_utf8(path), reject_duplicate_keys=true)
+      None => Json::null()
+    }
+    @review.compare(
+      read_utf8(args[2]),
+      read_utf8(args[3]),
+      tolerance=tolerance.unwrap_or(0.01),
+      rules~,
+    )
+  } catch {
     error => {
       stderr("\{error}")
       @env.exit(2)

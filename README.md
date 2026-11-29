@@ -28,4 +28,6 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 在 CI 中需要同时检查数据完整性和实验配置时，加上 `--strict`。此模式下，发现缺失的训练步或指标，或者发现配置差异时也返回 1。阈值选项可以一起使用。
 
+用 `--rules examples/metric-rules.json` 设置具体指标的阈值。每项需要 `direction`（`higher` 或 `lower`）和非负 `tolerance`。文件中的同名规则优先于默认规则。
+
 当前使用合成数据演示。源码采用 Apache-2.0 许可证。

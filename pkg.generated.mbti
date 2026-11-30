@@ -8,6 +8,8 @@ import {
 // Values
 pub fn compare(String, String, tolerance? : Double, rules? : @json.Json) -> @json.Json raise
 
+pub fn compare_logs(String, String, baseline_csv? : Bool, candidate_csv? : Bool, include_summary? : Bool, tolerance? : Double, rules? : @json.Json) -> @json.Json raise
+
 // Errors
 
 // Types and methods

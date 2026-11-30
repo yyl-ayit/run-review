@@ -1,0 +1,7 @@
+{
+  "baseline": "baseline.jsonl",
+  "candidates": [
+    {"name": "candidate", "path": "candidate.jsonl"},
+    {"name": "same-metrics-csv", "path": "training.csv"}
+  ]
+}

@@ -1,5 +1,8 @@
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -33,4 +36,33 @@ assert.match(markdown, /## 指标退化/);
 assert.match(markdown, /\| 200 \| "accuracy" \| 0\.9 \| 0\.86 \|/);
 assert.match(run(["examples/nonexistent.jsonl", candidate], 2).stderr, /Cannot read/);
 assert.match(run([baseline, candidate, "--tolerance", "NaN"], 2).stderr, /nonnegative number/);
+
+const csv = JSON.parse(run([baseline, "examples/training.csv", "--summary"], 0).stdout);
+assert.equal(csv.shared_steps, 3);
+assert.equal(csv.summary.last_shared_step, 300);
+assert.equal(csv.summary.metrics[0].paired_steps, 3);
+const manifest = "examples/batch.json";
+const batch = JSON.parse(run(["--batch", manifest, "--summary"], 1).stdout);
+assert.deepEqual(batch.candidates.map((entry) => entry.status), ["regression", "pass"]);
+assert.match(run(["--batch", manifest, "--summary", "--format", "html"], 1).stdout, /<details>/);
+assert.match(run(["--batch", manifest, "--summary", "--format", "markdown"], 1).stdout, /## 指标统计/);
+const fixtures = mkdtempSync(join(tmpdir(), "run-review-"));
+try {
+  const tempManifest = join(fixtures, "batch.json");
+  writeFileSync(tempManifest, JSON.stringify({
+    baseline: resolve(root, baseline),
+    candidates: [
+      { name: "<script>alert(1)</script>", path: "missing.jsonl" },
+      { name: "unchanged", path: resolve(root, baseline) },
+    ],
+  }));
+  const mixed = JSON.parse(run(["--batch", tempManifest], 2).stdout);
+  assert.equal(mixed.errors, 1);
+  assert.equal(mixed.passed, 1);
+  const escaped = run(["--batch", tempManifest, "--format", "html"], 2).stdout;
+  assert.match(escaped, /&lt;script&gt;/);
+  assert.doesNotMatch(escaped, /<script>/);
+} finally {
+  rmSync(fixtures, { recursive: true, force: true });
+}
 console.log("All CLI compatibility checks passed.");

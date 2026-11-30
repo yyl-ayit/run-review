@@ -35,13 +35,24 @@ moon run cmd/main -- examples/baseline.jsonl examples/candidate.jsonl
 
 当两份日志重合太少时，指标变化可能无法代表整次训练。加 `--min-shared-steps 3` 可要求至少有三个重合步数；不足时仍输出报告，并返回 1。
 
-从 CSV 导出的训练日志可用 Python 标准库示例转换。CSV 需有 `step` 列，其余列为数值指标，空单元格会保留为缺失值。转换器要求输出路径尚不存在。
+命令行可以直接读取 `.csv` 文件，两侧可以混用 CSV 和 JSONL。CSV 需要唯一的 `step` 列，其余列是指标。空单元格视作缺失，重复步数或表头会报错。支持 UTF-8 BOM、CRLF、带引号的字段和双引号转义。CSV 不带实验配置，因此和含配置的 JSONL 比较时会报告配置差异。已有的 Python 转换示例仍可独立使用。
 
 ```sh
-python examples/csv_to_jsonl.py examples/training.csv converted.jsonl
-moon run cmd/main -- examples/baseline.jsonl converted.jsonl
+moon run cmd/main -- examples/baseline.jsonl examples/training.csv
 ```
 
-CSV 示例不包含实验配置，示例比较预期只有配置差异，默认模式返回 0。
+示例的三个训练步指标一致，默认模式返回 0。
+
+## 指标汇总、批量评估和 HTML 报告
+
+加 `--summary` 后，报告记录共同训练步的范围、仅在一侧出现的步数，以及每个指标的改善、退化、缺失和最后一组共同数据。变化均值按候选值减基线值计算。没有方向规则的指标也可统计样本数、缺失和均值。
+
+批量比较时，把一个基线和多个有唯一名称的候选写进 JSON 清单。相对路径以清单所在目录为准。某个候选无法读取或解析时，继续评估其余候选并在报告列出错误。整批有输入错误返回 2，否则有候选未通过检查返回 1，否则返回 0。
+
+```sh
+moon run cmd/main -- --batch examples/batch.json --summary --format html > report.html
+```
+
+示例有一份候选退化，预期退出码为 1。HTML 自包含，可在浏览器离线查看，不加载外部脚本或资源。单个比较同样支持 `--format html`。
 
 当前使用合成数据演示。源码采用 Apache-2.0 许可证。

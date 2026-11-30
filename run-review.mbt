@@ -135,12 +135,44 @@ pub fn compare(
   tolerance~ : Double = 0.01,
   rules~ : Json = Json::null(),
 ) -> Json raise {
+  compare_logs(baseline, candidate, tolerance~, rules~)
+}
+
+///|
+pub fn compare_logs(
+  baseline : String,
+  candidate : String,
+  baseline_csv~ : Bool = false,
+  candidate_csv~ : Bool = false,
+  include_summary~ : Bool = false,
+  tolerance~ : Double = 0.01,
+  rules~ : Json = Json::null(),
+) -> Json raise {
   if !tolerance.is_finite() || tolerance < 0.0 {
     raise InvalidLog("tolerance must be finite and nonnegative")
   }
   let policies = metric_rules(rules, tolerance)
-  let old = parse_run(baseline, "baseline")
-  let new = parse_run(candidate, "candidate")
+  let old = if baseline_csv {
+    parse_csv(baseline, "baseline")
+  } else {
+    parse_run(baseline, "baseline")
+  }
+  let new = if candidate_csv {
+    parse_csv(candidate, "candidate")
+  } else {
+    parse_run(candidate, "candidate")
+  }
+  compare_runs(old, new, policies, tolerance, include_summary)
+}
+
+///|
+fn compare_runs(
+  old : Run,
+  new : Run,
+  policies : Map[String, Rule],
+  tolerance : Double,
+  include_summary : Bool,
+) -> Json {
   let config_drift = []
   let missing = []
   let regressions = []
@@ -217,11 +249,15 @@ pub fn compare(
         )
     }
   }
-  {
+  let report = {
     "shared_steps": @json.to_json(shared_steps),
     "tolerance": Json::number(tolerance),
     "config_drift": Json::array(config_drift),
     "missing": Json::array(missing),
     "regressions": Json::array(regressions),
   }
+  if include_summary {
+    report["summary"] = summarize_runs(old, new, policies)
+  }
+  Json::object(report)
 }

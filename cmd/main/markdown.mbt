@@ -44,7 +44,7 @@ fn markdown_report(report : Json) -> String {
       "config_drift": Array(drift),
       ..
     }
-  [
+  let sections = [
     "# 训练实验回归报告",
     "共同训练步数 " + shared.stringify(),
     "## 指标退化",
@@ -55,5 +55,47 @@ fn markdown_report(report : Json) -> String {
     markdown_findings(drift, [
       "key", "baseline_present", "candidate_present", "baseline", "candidate",
     ]),
-  ].join("\n\n")
+  ]
+  if report is { "summary": Object(_) as summary, .. } {
+    let first = display_json(review_field(summary, "first_shared_step"))
+    let last = display_json(review_field(summary, "last_shared_step"))
+    let baseline_only = display_json(
+      review_field(summary, "baseline_only_steps"),
+    )
+    let candidate_only = display_json(
+      review_field(summary, "candidate_only_steps"),
+    )
+    sections.push("## 指标统计")
+    sections.push(
+      "共同步数范围 \{first}–\{last} · 仅基线 \{baseline_only} 步 · 仅候选 \{candidate_only} 步",
+    )
+    sections.push(
+      markdown_findings(review_entries(summary, "metrics"), [
+        "metric", "direction", "paired_steps", "improved", "regressed", "within_tolerance",
+        "missing_baseline", "missing_candidate", "mean_change",
+      ]),
+    )
+  }
+  sections.join("\n\n")
+}
+
+///|
+fn markdown_batch(report : Json) -> String {
+  let entries = review_entries(report, "candidates")
+  let sections = [
+    "# 训练实验批量回归报告",
+    markdown_findings(entries, [
+      "name", "status", "shared_steps", "regressions", "missing", "config_drift",
+    ]),
+  ]
+  for entry in entries {
+    let name = markdown_cell(review_field(entry, "name"))
+    let status = status_label(display_json(review_field(entry, "status")))
+    sections.push("## " + name + " · " + status)
+    match review_field(entry, "report") {
+      Object(_) as comparison => sections.push(markdown_report(comparison))
+      _ => sections.push(markdown_cell(review_field(entry, "message")))
+    }
+  }
+  sections.join("\n\n")
 }
